@@ -1,5 +1,19 @@
 # Changelog
 
+## Round 37 — MVP share images: the name no longer runs into the line below it
+
+On the month MVP image for Edgars Krūmiņš the comma under Ņ touched
+"2 SPĒLES NOVEMBRĪ · VIDĒJI SPĒLĒ" on both sizes. The same would happen with any
+last name holding Ņ, Ķ, Ļ or Ģ, on round and month images alike.
+
+- The player's name is a little smaller: at most 134 px on the feed image (was 150)
+  and 158 px on the story image (was 176). Long names still shrink to fit the width.
+- When the name's last line has a comma below a letter, the grey line under the name
+  (and the numbers and rings under it) moves down just enough to leave a clear gap.
+  The smaller name gains back that room, so the rest of the image sits where it did.
+- If a name has marks above and below on both lines, it shrinks a little further so
+  the 2PT / 3PT / FT labels stay clear of the light sponsor band.
+
 ## Round 36 — "Par mums" page; menu "Sponsori un atbalstītāji"
 
 (Round 35 was the GitLab + Netlify standby plan; it never went into this repository.)

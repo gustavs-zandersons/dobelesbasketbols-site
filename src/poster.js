@@ -843,27 +843,47 @@
     mvText(g, up(spec.label), lx, top + ls * 0.52, MV_ANTON, story ? 70 : 62, '#FFFFFF', 'left', 400, 1);
     var sub = up(spec.sub);
     mvText(g, sub, lx, top + ls * 0.52 + (story ? 50 : 44), MV_COND, mvFit(g, sub, MV_COND, story ? 34 : 30, W - SX - lx, 18, 700, 0.07), T.accent, 'left', 700, 2);
-    // the name: as big as it fits, the last word on its own line; the gap
-    // between the lines is measured so Ā / Ņ marks never touch the other line
-    var parts = up(spec.player).split(' '), last = parts.length > 1 ? parts.pop() : '', first = parts.join(' ');
-    var lines = last ? [first, last] : [first];
-    var px = Math.min.apply(null, lines.map(function (l) { return mvFit(g, l, MV_ANTON, story ? 176 : 150, W - 2 * SX, 70, 400); }));
-    mvFont(g, MV_ANTON, px, 400);
-    var met = lines.map(function (l) { var m = g.measureText(l); return { a: Math.max(m.actualBoundingBoxAscent || 0, px * 0.72), d: m.actualBoundingBoxDescent || 0 }; });
-    var y = top + ls + (story ? 64 : 40) + met[0].a;
-    lines.forEach(function (l, i) {
-      if (i) y += met[i - 1].d + met[i].a + px * 0.1;
-      mvText(g, l, SX - 6, y, MV_ANTON, px, T.accent, 'left', 400);
-    });
-    // one quiet line: the opponent and score (round) or the games (month)
-    var line = up(spec.line || '');
-    if (line) mvText(g, line, SX, y + (story ? 66 : 54), MV_COND, mvFit(g, line, MV_COND, story ? 34 : 30, W - 2 * SX, 18, 700, 0.07), 'rgba(255,255,255,0.7)', 'left', 700, 2);
+    // Everything under the name hangs from the name's last baseline (y):
+    // the quiet line, the six numbers and the rings. Their offsets come first
+    // so the name can be sized to leave room for them above the light band.
+    // The quiet line: the opponent and score (round) or the games (month).
+    var line = up(spec.line || ''), base = story ? 66 : 54, lpx = 0, la = 0;
+    if (line) {
+      lpx = mvFit(g, line, MV_COND, story ? 34 : 30, W - 2 * SX, 18, 700, 0.07);
+      mvFont(g, MV_COND, lpx, 700);
+      la = g.measureText(line).actualBoundingBoxAscent || lpx * 0.87;
+    }
     // six numbers: one row (feed) or 3 × 2 (story)
     var keys = ['pts', 'reb', 'ast', 'stl', 'blk', 'eff'], cols = story ? 3 : 6;
-    var gT = y + (story ? 90 : 84), padT = story ? 36 : 26, padB = story ? 24 : 18;
+    var gOff = story ? 90 : 84, padT = story ? 36 : 26, padB = story ? 24 : 18;
     var npx = story ? 104 : 82, ncap = mvCap(g, MV_ANTON, npx, 400), lgap = story ? 44 : 36;
     var rowH = ncap + lgap + (story ? 42 : 14), cw = (W - 2 * SX) / cols, rows = keys.length / cols;
-    var gB = gT + padT + rowH * rows - (story ? 42 : 14) + padB + 14;
+    var gBOff = gOff + padT + rowH * rows - (story ? 42 : 14) + padB + 14;
+    var r = story ? 106 : 104, lw = story ? 24 : 22, cyOff = gBOff + (story ? 56 : 46) + r + lw / 2;
+    var endOff = cyOff + r + lw / 2 + (story ? 46 : 40);        // baseline of the 2PT / 3PT / FT labels
+    var floor = band - 34 - 12;                                 // clear of the highest point of the jagged edge
+    // the name: as big as it fits, the last word on its own line; the gap
+    // between the lines is measured so Ā / Ņ marks never touch the other line.
+    // The comma under Ņ / Ķ / Ļ / Ģ hangs about a third of the letter height
+    // below the name, so when the last line has one, the quiet line (and all
+    // below it) moves down just enough to keep a clear gap to its Ē / Ī marks.
+    var parts = up(spec.player).split(' '), last = parts.length > 1 ? parts.pop() : '', first = parts.join(' ');
+    var lines = last ? [first, last] : [first];
+    function nameAt(px) {
+      mvFont(g, MV_ANTON, px, 400);
+      var met = lines.map(function (l) { var m = g.measureText(l); return { a: Math.max(m.actualBoundingBoxAscent || 0, px * 0.72), d: m.actualBoundingBoxDescent || 0 }; });
+      var ys = [top + ls + (story ? 64 : 40) + met[0].a];
+      for (var i = 1; i < lines.length; i++) ys.push(ys[i - 1] + met[i - 1].d + met[i].a + px * 0.1);
+      var drop = line ? Math.max(0, met[met.length - 1].d + (story ? 20 : 16) + la - base) : 0;
+      return { ys: ys, y: ys[ys.length - 1] + drop };
+    }
+    var px = Math.min.apply(null, lines.map(function (l) { return mvFit(g, l, MV_ANTON, story ? 158 : 134, W - 2 * SX, 70, 400); }));
+    var nb = nameAt(px);
+    while (px > 70 && nb.y + endOff > floor) nb = nameAt(px -= 2); // rare: marks above and below on both lines
+    lines.forEach(function (l, i) { mvText(g, l, SX - 6, nb.ys[i], MV_ANTON, px, T.accent, 'left', 400); });
+    var y = nb.y;
+    if (line) mvText(g, line, SX, y + base, MV_COND, lpx, 'rgba(255,255,255,0.7)', 'left', 700, 2);
+    var gT = y + gOff, gB = y + gBOff;
     g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(SX, gT); g.lineTo(W - SX, gT); g.moveTo(SX, gB); g.lineTo(W - SX, gB); g.stroke();
     keys.forEach(function (k, i) {
@@ -876,7 +896,7 @@
     });
     // shooting rings
     var shots = [['2PT', st.p2], ['3PT', st.p3], ['FT', st.ft]].filter(function (x) { return x[1] && x[1][1] > 0 && x[1][0] > 0; });
-    var r = story ? 106 : 104, lw = story ? 24 : 22, cy = gB + (story ? 56 : 46) + r + lw / 2;
+    var cy = y + cyOff;
     var slot = (W - 2 * SX) / 3, x0 = W / 2 - slot * (shots.length - 1) / 2;
     shots.forEach(function (x, i) {
       var cx = x0 + slot * i, f = x[1][0] / x[1][1];
